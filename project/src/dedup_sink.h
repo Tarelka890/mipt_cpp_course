@@ -17,12 +17,35 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <string>
+#include <unordered_map>
 
 #include "alert_sink.h"
 #include "detection.h"
 
 namespace nano_edr {
 
+struct DedupKey {
+    std::string rule{};
+    std::string pid{};
+
+    bool operator==(const DedupKey& other) const = default;
+};
+
+}
+
+template <>
+struct std::hash<nano_edr::DedupKey> {
+    std::size_t operator()(const nano_edr::DedupKey& key) const noexcept {
+        std::size_t h1 = std::hash<std::string>{}(key.rule);
+        std::size_t h2 = std::hash<std::string>{}(key.pid);
+        return h1 ^ (h2 << 1);
+    }
+};
+
+
+namespace nano_edr {
 class DedupSink {
  public:
     // inner — куда пропускать; period_ms — на сколько замолкать; suppressed —
@@ -37,16 +60,17 @@ class DedupSink {
 
     void UpdateSuppressed();
 
-    struct Entry {
-        std::string rule;
-        std::string pid;
-        std::int64_t first_ms;
-    };
+    // struct Entry {
+    //     std::string rule;
+    //     std::string pid;
+    //     std::int64_t first_ms;
+    // };
 
     AlertSink inner_;
     uint64_t period_ms_;
     std::size_t* suppressed_ = nullptr;
-    std::vector<Entry> window_;
+    // std::vector<Entry> window_;
+    std::unordered_map<DedupKey, uint64_t> first_seen_{};
 };
 
 }  // namespace nano_edr

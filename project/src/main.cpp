@@ -6,7 +6,6 @@
 #include <map>
 
 #include "parse.h"
-#include "event_list.h"
 #include "event.h"
 #include "fields.h"
 #include "os_handle.h"

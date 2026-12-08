@@ -5,7 +5,6 @@
 #include "rule_engine.h"
 #include "event_source.h"
 #include "event.h"
-#include "event_list.h"
 #include "ring_buffer.h"
 #include "window_entry.h"
 #include "response.h"
