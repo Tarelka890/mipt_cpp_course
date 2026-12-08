@@ -69,19 +69,31 @@ void DedupSink::operator()(const Detection& detection) {
         return;
     }
 
-    for (auto& value : window_){
-        if (value.rule == detection.rule && value.pid == detection.pid){
-            if (detection.ts.ms - value.first_ms <= period_ms_){
-                UpdateSuppressed();
-                return;
-            }
-            CheckRunSink(detection);
-            value.first_ms = detection.ts.ms;
+    const DedupKey key{detection.rule, detection.pid};
+    const auto found = first_seen_.find(key);
+    if (found != first_seen_.end()){
+        if (detection.ts.ms - found->second <= period_ms_){
+            UpdateSuppressed();
             return;
         }
+        CheckRunSink(detection);
+        found->second = detection.ts.ms;
+        return;
     }
 
-    window_.push_back(Entry(detection.rule, detection.pid, detection.ts.ms));
+    // for (auto& value : window_){
+    //     if (value.rule == detection.rule && value.pid == detection.pid){
+    //         if (detection.ts.ms - value.first_ms <= period_ms_){
+    //             UpdateSuppressed();
+    //             return;
+    //         }
+    //         CheckRunSink(detection);
+    //         value.first_ms = detection.ts.ms;
+    //         return;
+    //     }
+    // }
+
+    first_seen_[DedupKey(detection.rule, detection.pid)] = detection.ts.ms; 
     CheckRunSink(detection);
 }
 

@@ -8,14 +8,14 @@ namespace nano_edr {
 
     std::size_t RuleEngine::ProcessEvent(const Event& event, std::vector<const IRule*>* fired){
         size_t counter = 0;
-        for (size_t i=0;i<size();i++){
-            if (rules_[i]->Check(event)){
+        for (const auto& rule : rules_){
+            if (rule->Check(event)){
                 counter++;
                 if (fired != nullptr){
-                    fired->push_back(rules_[i].get());
+                    fired->push_back(rule.get());
                 }
 
-                Detection get = MakeDetection(*rules_[i], event);
+                Detection get = MakeDetection(*rule, event);
 
                 for (const auto& sink : sinks_){
                     sink(get);

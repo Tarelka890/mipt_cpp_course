@@ -1,4 +1,5 @@
 #include "rule.h"
+#include <algorithm>
 
 namespace nano_edr {
     RuleBase::RuleBase(const std::string& id, Severity severity) : id_(id), severity_(severity) {}
@@ -14,11 +15,13 @@ namespace nano_edr {
     }
 
     bool MatchRule::Check(const Event& event){
-        for (size_t i=0;i<condition_count();i++){
-            if (!(*conditions_[i])(event)) return false;
+        if (std::ranges::all_of(conditions_.begin(), conditions_.end(), [&event](const auto& condition){
+            return (*condition)(event);
+        })){
+            CountHit();
+            return true;
         }
-        CountHit();
-        return true;
+        return false;
     }
 
     SequenceRule::SequenceRule(const std::string& id, Severity severity, uint64_t window_ms) : RuleBase(id, severity), window_ms_(window_ms) {}
@@ -34,16 +37,17 @@ namespace nano_edr {
     bool SequenceRule::Check(const Event& event){
         if (first_ == nullptr || second_ == nullptr) return false;
 
-        while (!pending_.empty() && (event.ts().ms - pending_.front().ts_ms > window_ms_)) {
-            pending_.erase(pending_.begin()); 
-        }
+        std::erase_if(pending_, [this, &event](const auto& obj){
+            return (event.ts().ms - obj.ts_ms > window_ms_);
+        });
 
         if (second_->Matches(event)){
-            for (size_t i=0;i<pending();i++){
-                if (!Linked(pending_[i], event)){
-                    continue;
-                }
-                pending_.erase(pending_.begin()+i);
+            auto it = std::ranges::find_if(pending_.begin(), pending_.end(), [this, &event](const auto& obj){
+                return Linked(obj, event);
+            });
+
+            if (it != pending_.end()){
+                pending_.erase(it);
                 CountHit();
                 return true;
             }
