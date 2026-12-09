@@ -1,5 +1,6 @@
 #include <string>
 #include <print>
+#include <algorithm>
 
 #include "detection.h"
 #include "entity_model.h"
@@ -121,18 +122,11 @@ void Responder::Execute(const ResponsePlan& plan) {
     for (const Action& action : plan.actions()) {
         ++stats_.planned;
 
-        bool repeat = false;
-        for (const std::string& target : done_) {
-            if (target == action.target()) {
-                repeat = true;
-                break;
-            }
-        }
-        if (repeat) {
+        if (done_.contains(action.target())){
             ++stats_.skipped_repeat;
             continue;
         }
-        done_.push_back(action.target());
+        done_.insert(action.target());
 
         if (dry_run_ || os_ == nullptr) {
             std::print("[PLAN] {}\n", ToString(action));

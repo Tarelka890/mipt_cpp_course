@@ -3,6 +3,8 @@
 
 #include <cstddef>
 #include <array>
+#include <iterator>
+#include <cstddef>
 
 #include "event.h"
 
@@ -18,10 +20,18 @@ class RingBuffer {
     // намеренно.
     class Iterator {
      public:
-        Iterator(const RingBuffer<T, N>& link, size_t index): link_(link), index_(index) {};
+        using iterator_category = std::forward_iterator_tag;
+        using value_type = T;
+        using difference_type = std::ptrdiff_t;
+        using pointer = const T*;
+        using reference = const T&;
+
+        Iterator() = default;
+
+        Iterator(const RingBuffer<T, N>* ptr_, size_t index): ptr_(ptr_), index_(index) {};
 
         const T& operator*() const{
-            return link_[index_];
+            return (*ptr_)[index_];
         }
 
         Iterator& operator++(){
@@ -29,14 +39,26 @@ class RingBuffer {
             return *this;
         }
 
+        Iterator operator++(int){
+            Iterator a = *this;
+            ++(*this);
+            return a;
+        }
+
+        bool operator==(const Iterator& other) const{
+            return other.index_ == this->index_ && ptr_ == other.ptr_;
+        }
+
         bool operator!=(const Iterator& other) const{
-            return other.index_ != this->index_;
+            return other.index_ != this->index_ || ptr_ != other.ptr_;
         }
 
      private:
-        const RingBuffer<T, N>& link_;
+        const RingBuffer<T, N>* ptr_;
         size_t index_;
     };
+
+    RingBuffer() = default;
 
     // Дописывает элемент. Если буфер полон, самый старый затирается — окно,
     // а не архив.
@@ -100,14 +122,14 @@ class RingBuffer {
     }
 
     Iterator begin() const{
-        return Iterator(*this, 0);
+        return Iterator(this, 0);
     }
     
     Iterator end() const{
-        return Iterator(*this, size());
+        return Iterator(this, size());
     }
  private:
-    std::array<T, N> arr_;
+    std::array<T, N> arr_{};
     bool is_full_ = false;
     size_t next_ = 0;
 
