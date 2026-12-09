@@ -60,16 +60,9 @@ class DedupSink {
 
     void UpdateSuppressed();
 
-    // struct Entry {
-    //     std::string rule;
-    //     std::string pid;
-    //     std::int64_t first_ms;
-    // };
-
     AlertSink inner_;
     uint64_t period_ms_;
     std::size_t* suppressed_ = nullptr;
-    // std::vector<Entry> window_;
     std::unordered_map<DedupKey, uint64_t> first_seen_{};
 };
 
