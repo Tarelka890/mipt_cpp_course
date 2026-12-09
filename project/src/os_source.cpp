@@ -4,7 +4,7 @@
 
 namespace nano_edr {
 
-    OsSource::OsSource(const std::string& config_path) : handle_(config_path) {}
+    OsSource::OsSource(OsHandle handle) : handle_(std::move(handle)) {}
 
     void OsSource::Trampoline(const os_event* ev, void* ctx) noexcept{
         try{
@@ -37,17 +37,27 @@ namespace nano_edr {
     }
 
     void OsSource::Run(IEventHandler* handler){
-        handle_.Subscribe(&OsSource::Trampoline, handler);
-        handle_.Start();
-
-        os_status status = OS_TIMEOUT;
-        while (status == OS_TIMEOUT) {
-            handler->OnTick();
-            status = handle_.Wait(100); 
+        auto sub = handle_.Subscribe(&OsSource::Trampoline, handler);
+        if (!sub){
+            throw std::runtime_error(sub.error().Message());
         }
 
-        if (status != OS_OK) {
-            throw std::runtime_error(std::format("OsSource handle error {}", os_status_str(status)));
+        auto start = handle_.Start();
+        if (!start){
+            throw std::runtime_error(start.error().Message());
+        }
+
+        std::expected<WaitOutcome, OsError> wait;
+        do{
+            handler->OnTick();
+            wait = handle_.Wait(100); 
+            if (!wait){
+                throw std::runtime_error(wait.error().Message());
+            }
+        } while (*wait == WaitOutcome::kTimeout);
+
+        if (!wait) {
+            throw std::runtime_error(wait.error().Message());
         }
     }
 

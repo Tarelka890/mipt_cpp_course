@@ -109,7 +109,12 @@ int main(int argc, char** argv) {
         std::unique_ptr<nano_edr::IEventSource> source;
 
         if (config.run_os){
-            source = std::make_unique<nano_edr::OsSource>(config.log_path);
+            auto handle = nano_edr::OsHandle::Open(config.log_path);
+            if (!handle){
+                std::print(stderr, "Прогон прерван из-за ошибки формата: {}\n", handle.error().Message());
+                return 1;
+            }
+            source = std::make_unique<nano_edr::OsSource>(std::move(*handle));
         }
         else{
             source = std::make_unique<nano_edr::FileSource>(config.log_path);

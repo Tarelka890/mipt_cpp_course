@@ -6,7 +6,7 @@
 namespace nano_edr {
     class OsSource : public IEventSource{
         public:
-            explicit OsSource(const std::string& config_path);  // создаёт OsHandle
+            explicit OsSource(OsHandle handle);  // создаёт OsHandle
             void Run(IEventHandler* agent) override;  // Subscribe, Start, Wait в цикле
             static void Trampoline(const os_event* ev, void* ctx) noexcept;
             OsHandle* os() override { return &handle_; }
