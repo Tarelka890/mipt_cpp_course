@@ -81,18 +81,6 @@ void DedupSink::operator()(const Detection& detection) {
         return;
     }
 
-    // for (auto& value : window_){
-    //     if (value.rule == detection.rule && value.pid == detection.pid){
-    //         if (detection.ts.ms - value.first_ms <= period_ms_){
-    //             UpdateSuppressed();
-    //             return;
-    //         }
-    //         CheckRunSink(detection);
-    //         value.first_ms = detection.ts.ms;
-    //         return;
-    //     }
-    // }
-
     first_seen_[DedupKey(detection.rule, detection.pid)] = detection.ts.ms; 
     CheckRunSink(detection);
 }
